@@ -2,93 +2,80 @@
 
 # 📈 TCMB Inflation & Exchange Rate Analysis
 
-> Time series analysis of Turkey's CPI, PPI and USD/TRY exchange rate using official Central Bank (TCMB) data.
+> Time series analysis of Turkey's consumer prices (TÜFE), domestic producer prices (Yİ-ÜFE) and the USD/TRY exchange rate, using official data from the Central Bank of the Republic of Türkiye (TCMB) EVDS system. Data and results refresh automatically every month.
 
-![Python](https://img.shields.io/badge/Python-3.10-blue?logo=python) ![pandas](https://img.shields.io/badge/pandas-2.0-150458?logo=pandas) ![matplotlib](https://img.shields.io/badge/matplotlib-visualization-orange) ![Status](https://img.shields.io/badge/status-completed-brightgreen)
-
----
-
-## 📌 Project Overview
-
-This project analyzes Turkey's macroeconomic indicators including consumer price index (CPI), producer price index (PPI), and USD/TRY exchange rate fluctuations over time. The goal is to identify trends, correlations, and structural breaks in inflation and currency data using Python-based time series analysis.
-
-**Key Questions:**
-- How has Turkey's inflation evolved over the past 10 years?
-- What is the correlation between USD/TRY exchange rate and CPI?
-- Can we identify structural break points in inflation trends?
+![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python) ![pandas](https://img.shields.io/badge/pandas-2.0-150458?logo=pandas) ![matplotlib](https://img.shields.io/badge/matplotlib-visualization-orange)
+[![Tests](https://github.com/pars1905/tcmb-inflation-analysis/actions/workflows/tests.yml/badge.svg)](https://github.com/pars1905/tcmb-inflation-analysis/actions/workflows/tests.yml)
+[![Refresh EVDS data](https://github.com/pars1905/tcmb-inflation-analysis/actions/workflows/refresh-data.yml/badge.svg)](https://github.com/pars1905/tcmb-inflation-analysis/actions/workflows/refresh-data.yml)
 
 ---
 
-## 📊 Visualizations
+## 📌 Questions
 
-### Trend Analysis (2014–2024)
-![Trend Analysis](grafik1_trend.png)
+- How has Turkish inflation evolved since 2013, and when did it peak?
+- How closely do exchange-rate moves and consumer inflation move together?
+- Do producer price changes lead consumer price changes, and by how many months?
 
-### Correlation Analysis
-![Correlation Analysis](grafik2_korelasyon.png)
+## 📈 Results
 
-### Economic Dashboard
-![Dashboard](grafik3_dashboard.png)
+The section below is **generated from the data**, not written by hand. On the 6th of each month a GitHub Action downloads the latest series from EVDS, saves a snapshot to [`data/macro.csv`](data/macro.csv), redraws the charts and rewrites this section.
 
----
+<!-- RESULTS:START -->
 
-## 🔍 Key Findings
+_Waiting for the first data refresh from TCMB EVDS._
 
-1. **Dramatic inflation surge after 2021** — Turkey's CPI jumped from 19.6% (2021) to 72.3% (2022), marking a structural break in price stability.
-2. **Strong USD/TRY ↔ CPI correlation (0.95+)** — Exchange rate depreciation is the dominant driver of consumer inflation.
-3. **PPI leads CPI by 3–6 months** — Producer price increases transmit to consumer prices with a measurable lag.
-4. **Partial normalization post-2022** — CPI declined from 72.3% peak to 44.4% by 2024, suggesting early stabilization.
+<!-- RESULTS:END -->
 
 ---
 
-## 📂 Dataset
+## 📂 Data
 
-| Source | Description | Access |
+| Series | EVDS code | Notes |
 |---|---|---|
-| [TCMB EVDS](https://evds2.tcmb.gov.tr) | Official Central Bank data portal | Free / API |
-| CPI (TÜFE) | Annual consumer price index | TCMB EVDS |
-| PPI (ÜFE) | Annual producer price index | TCMB EVDS |
-| USD/TRY | Annual average exchange rate | TCMB EVDS |
+| Consumer price index (TÜFE) | `TP.FG.J0` | Index levels; inflation is computed as % change |
+| Domestic producer price index (Yİ-ÜFE) | `TP.TUFE1YI.T1` | Index levels |
+| USD/TRY | `TP.DK.USD.A.YTL` | CBRT indicative buying rate, monthly average |
 
----
+Codes live in [`tcmb_macro/series.json`](tcmb_macro/series.json). In January 2026 TÜİK moved CPI to a 2025=100 base; past monthly and annual inflation rates did not change, but EVDS may publish new series codes. If a series stops updating, the refresh **fails with a clear error** instead of silently using old data; update the code in `series.json`.
 
-## 🛠️ Tools & Libraries
+## 🧮 Method
 
-- **Python 3.10** · **pandas** · **numpy**
-- **matplotlib** · **seaborn** — visualization
-- **Google Colab** — cloud notebook environment
+- **Inflation:** `index_t / index_(t−12) − 1` (year over year) and `index_t / index_(t−1) − 1` (month over month).
+- **Annual table:** December y/y, annual-average y/y and average USD/TRY, for complete calendar years only.
+- **Correlations:** Pearson correlation on y/y changes, and on month-over-month changes to reduce the effect of shared trends.
+- **Lead-lag:** correlation of monthly PPI (or USD/TRY) changes with monthly CPI changes *k* months later, for *k* = 0–12.
 
----
+These are descriptive statistics; correlation does not establish causation.
 
-## 📁 Repository Structure
+## 🚀 Run it yourself
+
+```bash
+git clone https://github.com/pars1905/tcmb-inflation-analysis.git
+cd tcmb-inflation-analysis
+pip install -e .
+
+tcmb-macro --csv data/macro.csv                           # offline, from the saved snapshot
+EVDS_API_KEY=your_key tcmb-macro --save data/macro.csv    # fresh download
+```
+
+Get a free EVDS API key at [evds2.tcmb.gov.tr](https://evds2.tcmb.gov.tr) (Profile → API Key). The notebook [`tcmb_inflation_analysis.ipynb`](tcmb_inflation_analysis.ipynb) walks through the same analysis step by step.
+
+## 📁 Repository structure
 
 ```
-tcmb-inflation-analysis/
-├── tcmb_inflation_analysis.ipynb   ← Main analysis notebook
-├── grafik1_trend.png               ← Trend analysis chart
-├── grafik2_korelasyon.png          ← Correlation analysis chart
-├── grafik3_dashboard.png           ← Economic dashboard
-├── banner.png                      ← Repository banner
-└── README.md
+tcmb_macro/            Package: EVDS client, analysis, charts, README report, CLI
+tests/                 Offline unit tests
+data/macro.csv         Latest EVDS snapshot (+ macro.json metadata)
+results/               Charts and annual.csv from the latest run
+tcmb_inflation_analysis.ipynb
+.github/workflows/     tests.yml, refresh-data.yml (monthly)
 ```
-
----
-
-## 📊 Summary Statistics
-
-| Indicator | Min | Max | Average |
-|---|---|---|---|
-| CPI (Annual %) | 7.7% (2015) | 72.3% (2022) | 28.5% |
-| PPI (Annual %) | 5.7% (2015) | 97.7% (2022) | 29.4% |
-| USD/TRY | 2.19 (2014) | 32.90 (2024) | 11.46 |
 
 ---
 
 ## 👤 Author
 
-**Osman Manay** — Applied Economist & Data Analyst  
+**Osman Manay** — Applied Economist & Data Analyst
 [LinkedIn](https://linkedin.com/in/osman-m-48b3171ba) · [GitHub](https://github.com/pars1905)
 
----
-
-*Data source: Republic of Turkey Central Bank (TCMB) — Electronic Data Delivery System (EVDS)*
+*Data source: Central Bank of the Republic of Türkiye (TCMB), Electronic Data Delivery System (EVDS).*

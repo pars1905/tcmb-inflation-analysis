@@ -1,0 +1,49 @@
+name: Refresh EVDS data
+# Downloads CPI, PPI and USD/TRY from TCMB EVDS, regenerates the charts and the README
+# results section, and commits the data snapshot. Needs the EVDS_API_KEY repository secret.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tcmb_macro/**'
+      - '.github/workflows/refresh-data.yml'
+  schedule:
+    - cron: '23 9 6 * *'   # 6th of each month, after TÜİK's release on the 3rd
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh-data
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      EVDS_API_KEY: ${{ secrets.EVDS_API_KEY }}
+    steps:
+      - name: Check for API key
+        if: env.EVDS_API_KEY == ''
+        run: |
+          echo "::warning::EVDS_API_KEY secret is not set. Add it under Settings > Secrets and variables > Actions."
+      - uses: actions/checkout@v4
+        if: env.EVDS_API_KEY != ''
+      - uses: actions/setup-python@v5
+        if: env.EVDS_API_KEY != ''
+        with:
+          python-version: '3.12'
+      - name: Download data and regenerate results
+        if: env.EVDS_API_KEY != ''
+        run: |
+          pip install -e .
+          tcmb-macro --save data/macro.csv --out results --update-readme README.md
+      - name: Commit if anything changed
+        if: env.EVDS_API_KEY != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add data results README.md
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Refresh EVDS data ($(date -u +%Y-%m-%d))"
+            git push
+          fi
