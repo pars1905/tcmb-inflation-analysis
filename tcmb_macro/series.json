@@ -1,0 +1,5 @@
+{
+  "cpi": {"code": "TP.FG.J0", "label": "Consumer price index (TÜFE), general"},
+  "ppi": {"code": "TP.TUFE1YI.T1", "label": "Domestic producer price index (Yİ-ÜFE), general"},
+  "usdtry": {"code": "TP.DK.USD.A.YTL", "label": "USD/TRY, CBRT indicative buying rate"}
+}
